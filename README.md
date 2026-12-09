@@ -55,6 +55,22 @@ python -m app.database.init_db
 
 `CREATE DATABASE` is only needed once. Tests use `knowledge_test`, or `TEST_DATABASE_URL` when that variable is set. They do not write to the application database.
 
+Adminer is a web UI for this database:
+
+```bash
+docker compose up -d adminer
+```
+
+Open http://127.0.0.1:8080. Choose PostgreSQL, server `db`, and the user, password, and database from `.env`. Type the password as stored in `.env`. Inside Adminer, open `document_sections` to see the embeddings.
+
+## Ingestion
+
+```bash
+python -m app.ingestion.ingest
+```
+
+The command reads `documents/manifest.json` and the Markdown files it names. Manifest fields are the document metadata. Re-running it updates sections whose text changed and leaves superseded versions in place. The first run downloads the local embedding model `sentence-transformers/all-MiniLM-L6-v2`.
+
 ## Tests
 
 ```bash

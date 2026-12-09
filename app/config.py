@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.2"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     embedding_dimension: int = 384
+    documents_dir: str = "documents"
+    section_max_chars: int = 1000
+    section_overlap_chars: int = 150
 
 
 def get_settings() -> Settings:
