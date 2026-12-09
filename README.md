@@ -77,6 +77,10 @@ The command reads `documents/manifest.json` and the Markdown files it names. Man
 
 Access filters run in PostgreSQL before content is returned: the team must be in `allowed_teams`, confidentiality must match when it is set, and default search uses `current` versions. Restricted and missing section lookups return the same generic message.
 
+## Agent
+
+`ask(session, knowledge, auth, question)` runs the LangGraph workflow. It retrieves with the trusted team, rewrites the query at most once, cites only retrieved sections, and refuses with `I don't know based on the available documents.` when evidence is missing. It uses the local Ollama model in `OLLAMA_MODEL`.
+
 ## Tests
 
 ```bash
