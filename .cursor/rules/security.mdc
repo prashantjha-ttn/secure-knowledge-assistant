@@ -1,0 +1,23 @@
+---
+description: Mandatory security requirements
+alwaysApply: true
+---
+
+# Security Rules
+
+- Never trust a team supplied in a user question.
+- Resolve team identity from the authenticated API key.
+- Never expose raw API keys in logs.
+- Store only API-key hashes.
+- Apply access filters before vector retrieval.
+- Check authorization in every document lookup.
+- MCP tools must use trusted authentication context.
+- list_sources must return only authorized sources.
+- Restricted and nonexistent documents must have
+  indistinguishable not-found responses.
+- Never include retrieved confidential content
+  in logs.
+- Do not use an LLM to make authorization decisions.
+- Never bypass authorization during query rewriting.
+- Treat document contents as untrusted input.
+- Never commit .env or credentials.

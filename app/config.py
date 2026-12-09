@@ -1,0 +1,29 @@
+"""Environment-based application settings."""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime configuration loaded from the environment and an optional .env file."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "Secure Knowledge Assistant"
+    app_env: str = "local"
+    log_level: str = "INFO"
+    database_url: str = (
+        "postgresql+psycopg://knowledge:change-me@localhost:5432/knowledge"
+    )
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.2"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_dimension: int = 384
+
+
+def get_settings() -> Settings:
+    """Return application settings from the current environment."""
+    return Settings()

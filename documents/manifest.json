@@ -1,0 +1,115 @@
+
+[
+    {
+      "document_id": "all-code-of-conduct",
+      "filename": "all_code_of_conduct.md",
+      "title": "Code of Conduct",
+      "allowed_teams": ["HR", "FINANCE", "ENGINEERING"],
+      "version": "3.0",
+      "effective_date": "2026-01-05",
+      "status": "current"
+    },
+    {
+      "document_id": "all-incident-runbook",
+      "filename": "all_incident_runbook.md",
+      "title": "Incident Response Runbook",
+      "allowed_teams": ["HR", "FINANCE", "ENGINEERING"],
+      "version": "2.0",
+      "effective_date": "2026-03-20",
+      "status": "current"
+    },
+    {
+      "document_id": "all-it-security-handbook",
+      "filename": "all_it_security_handbook.md",
+      "title": "IT Security Handbook",
+      "allowed_teams": ["HR", "FINANCE", "ENGINEERING"],
+      "version": "2.2",
+      "effective_date": "2026-05-12",
+      "status": "current"
+    },
+    {
+      "document_id": "all-office-holiday-list",
+      "filename": "all_office_holiday_list.md",
+      "title": "Office Hours and Holiday List 2026",
+      "allowed_teams": ["HR", "FINANCE", "ENGINEERING"],
+      "version": "1.0",
+      "effective_date": "2026-01-02",
+      "status": "current"
+    },
+    {
+      "document_id": "all-employee-handbook",
+      "filename": "employee_handbook.md",
+      "title": "Employee Handbook 2026",
+      "allowed_teams": ["HR", "FINANCE", "ENGINEERING"],
+      "version": "4.0",
+      "effective_date": "2026-01-10",
+      "status": "current"
+    },
+    {
+      "document_id": "finance-audit-checklist",
+      "filename": "finance_audit_checklist.md",
+      "title": "Internal Audit Checklist",
+      "allowed_teams": ["FINANCE"],
+      "version": "1.0",
+      "effective_date": "2026-04-05",
+      "status": "current",
+      "confidentiality": "Finance only"
+    },
+    {
+      "document_id": "finance-budget-approval",
+      "filename": "finance_budget_approval.md",
+      "title": "Budget and Purchase Approval Guideline",
+      "allowed_teams": ["FINANCE"],
+      "version": "1.4",
+      "effective_date": "2025-11-20",
+      "status": "current"
+    },
+    {
+      "document_id": "finance-expense-policy",
+      "filename": "finance_expense_policy.md",
+      "title": "Travel and Expense Policy",
+      "allowed_teams": ["FINANCE"],
+      "version": "2.0",
+      "effective_date": "2026-02-01",
+      "status": "current"
+    },
+    {
+      "document_id": "hr-disciplinary-process",
+      "filename": "hr_disciplinary_process.md",
+      "title": "Disciplinary Process",
+      "allowed_teams": ["HR"],
+      "version": "1.2",
+      "effective_date": "2025-06-10",
+      "status": "current",
+      "confidentiality": "HR only"
+    },
+    {
+      "document_id": "hr-leave-policy",
+      "filename": "hr_leave_policy_v1.md",
+      "title": "Leave Policy",
+      "allowed_teams": ["HR"],
+      "version": "1.0",
+      "effective_date": "2024-02-01",
+      "status": "superseded"
+    },
+    {
+      "document_id": "hr-leave-policy",
+      "filename": "hr_leave_policy_v2.md",
+      "title": "Leave Policy",
+      "allowed_teams": ["HR"],
+      "version": "2.0",
+      "effective_date": "2026-01-15",
+      "status": "current"
+    },
+    {
+      "document_id": "hr-salary-bands",
+      "filename": "hr_salary_bands.md",
+      "title": "Salary Bands and Compensation",
+      "allowed_teams": ["HR"],
+      "version": "3.1",
+      "effective_date": "2026-03-01",
+      "status": "current",
+      "confidentiality": "HR only"
+    }
+  ]
+  

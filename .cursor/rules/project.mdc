@@ -1,0 +1,54 @@
+---
+description: Core project architecture and implementation rules
+alwaysApply: true
+---
+# Project Instructions
+
+We are building a local learning project called
+Secure Knowledge Assistant.
+
+## Technology
+- Python 3.12
+- FastAPI
+- LangGraph
+- LangChain
+- FastMCP
+- PostgreSQL with pgvector
+- Sentence Transformers
+- Docker Compose
+- Ollama for local LLM inference
+
+## Documents
+- Source documents are Markdown (`.md`) files.
+- Do not implement PDF or DOCX parsing.
+- Do not add `pymupdf`, `python-docx`, or `python-multipart`.
+
+## Architecture
+- Use a modular monolith.
+- Keep business logic separate from API routes.
+- Keep MCP tools thin and reusable.
+- Both REST API and MCP must use the same
+  knowledge service.
+- Keep authentication and authorization
+  separate from LLM prompts.
+
+## Implementation Standards
+- Implement only requested functionality.
+- Avoid unnecessary abstractions.
+- Avoid duplicate business logic.
+- Prefer simple, readable functions.
+- Use dependency injection where appropriate.
+- Use Pydantic for API schemas.
+- Use type hints.
+- Use meaningful variable and function names.
+- Add comments only where logic is not obvious.
+- Never leave unused imports or variables.
+- Never leave TODOs or placeholder implementations.
+- Do not create unnecessary files.
+
+## Development Process
+- Inspect existing files before modifying them.
+- Do not overwrite working functionality unnecessarily.
+- Run relevant tests after changes.
+- Fix errors before considering a task complete.
+- Update README when setup or commands change.

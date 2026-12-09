@@ -1,0 +1,30 @@
+---
+description: Python coding standards
+alwaysApply: true
+---
+
+# Python Standards
+
+- Follow PEP 8.
+- Use type hints for functions.
+- Use descriptive names.
+- Prefer small functions with one responsibility.
+- Use async functions for I/O where appropriate.
+- Use pathlib instead of manually joining paths.
+- Use logging instead of print in application code.
+- Use environment variables for configuration.
+- Never hardcode credentials.
+- Handle expected exceptions explicitly.
+- Avoid broad except Exception unless at an
+  application boundary with proper logging.
+- Use structured Pydantic models for data.
+- Keep comments short and meaningful.
+- Avoid unnecessary classes and inheritance.
+- Remove dead code and unused dependencies.
+
+Before completing a task:
+1. Check imports.
+2. Check type consistency.
+3. Check exception handling.
+4. Check formatting.
+5. Run relevant tests.

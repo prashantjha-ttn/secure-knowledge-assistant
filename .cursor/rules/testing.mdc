@@ -1,0 +1,21 @@
+---
+description: Testing and quality requirements
+alwaysApply: true
+---
+
+# Testing Standards
+
+- Use pytest.
+- Write tests for every important service.
+- Test successful and failure scenarios.
+- Test cross-team access restrictions.
+- Test invalid and revoked API keys.
+- Test missing documents and missing sections.
+- Test citation generation.
+- Test query rewriting occurs no more than once.
+- Test MCP tools independently.
+- Test REST API authentication.
+- Use fixtures for test users and documents.
+- Avoid tests that depend on external paid APIs.
+- Do not modify or remove tests simply to make
+  an implementation pass.
