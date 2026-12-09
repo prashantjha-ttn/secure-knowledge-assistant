@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     documents_dir: str = "documents"
     section_max_chars: int = 1000
     section_overlap_chars: int = 150
+    retrieval_top_k: int = 5
+    retrieval_candidate_k: int = 20
+    retrieval_vector_weight: float = 0.6
 
 
 def get_settings() -> Settings:

@@ -71,6 +71,12 @@ python -m app.ingestion.ingest
 
 The command reads `documents/manifest.json` and the Markdown files it names. Manifest fields are the document metadata. Re-running it updates sections whose text changed and leaves superseded versions in place. The first run downloads the local embedding model `sentence-transformers/all-MiniLM-L6-v2`.
 
+## Retrieval
+
+`KnowledgeService` is the only search entry point. It takes a trusted `AuthContext` whose team was resolved by the backend. The query string cannot set a team.
+
+Access filters run in PostgreSQL before content is returned: the team must be in `allowed_teams`, confidentiality must match when it is set, and default search uses `current` versions. Restricted and missing section lookups return the same generic message.
+
 ## Tests
 
 ```bash
