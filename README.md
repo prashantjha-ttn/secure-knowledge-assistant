@@ -1,52 +1,61 @@
 # Secure Knowledge Assistant
 
-Local learning project for a team-scoped knowledge assistant. FastAPI and MCP both call the same knowledge service. Markdown documents live in PostgreSQL with pgvector. Sentence Transformers create embeddings. Ollama runs on the **host** for LangGraph generation.
+Team-scoped RAG over Markdown policies. FastAPI and MCP share one knowledge service. Access is decided from a **hashed API key** in SQL, not by the LLM.
 
-The HTTP API exposes `GET /health` and `POST /ask`. MCP tools run over STDIO, not HTTP.
+```mermaid
+flowchart LR
+  md[Markdown] --> ingest[Ingest plus MiniLM 384-d]
+  ingest --> pg[(Postgres pgvector)]
+  rest[POST /ask] --> graph[LangGraph]
+  graph --> ks[KnowledgeService]
+  mcp[MCP STDIO] --> ks
+  ks --> pg
+  graph --> ollama[Ollama llama3.2]
+```
+
+- **REST** `GET /health`, `POST /ask` — LangGraph retrieves, grades, may rewrite **once**, generates a cited answer or refuses.
+- **MCP** `search_knowledge`, `get_document_section`, `list_sources` — authorized **chunks**, no in-process LLM.
+- Teams: `HR`, `FINANCE`, `ENGINEERING`. Sheet label `general` is Engineering.
 
 ## Prerequisites
 
-- Docker and Docker Compose
-- Ollama on the host with the model pulled (`ollama pull llama3.2` unless you change `OLLAMA_MODEL`)
-- Python 3.12 for MCP, pytest, and optional host `uvicorn`
+- Docker Compose
+- Ollama with `ollama pull llama3.2` (or `docker compose --profile ollama up -d ollama`)
+- Python 3.12 for pytest and MCP on the host
 
-Source documents are Markdown files in `documents/`. The project does not parse PDF or DOCX files.
-
-## Installation
+## Docker (`docker compose up`)
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
 cp .env.example .env
+# set POSTGRES_PASSWORD; do not commit .env
+docker compose up --build
 ```
 
-Change `POSTGRES_PASSWORD` in `.env` before using the database. Do not commit `.env`. If the password contains `@`, `#`, or `/`, URL-encode it in `DATABASE_URL` only (host processes). Keep `POSTGRES_PASSWORD` as the raw value for Compose.
+This starts **Postgres**, **Adminer**, and the **API**. Ollama stays on the host unless you use `--profile ollama`. The API does **not** create tables or ingest on boot.
 
-## Database, ingestion, and API (Docker)
-
-Postgres data is stored in the `pgdata` volume. The API does **not** create tables or ingest documents on startup.
+First-time (or empty volume):
 
 ```bash
-docker compose up -d db
 docker compose run --rm api python -m app.database.init_db
 docker compose run --rm api python -m app.ingestion.ingest
-docker compose up -d api
+docker compose run --rm api python -m app.auth.seed
 ```
 
-The first ingest downloads `sentence-transformers/all-MiniLM-L6-v2` into the `hf-cache` volume.
+`seed` prints raw keys and, if the working directory is writable, writes gitignored `local/api-keys.txt`. From the host venv the same commands work against `DATABASE_URL` on `localhost:5432`.
 
-Demo keys are hashed into `api_keys` (`hr_key` → HR, `finance_key` → FINANCE, `general_key` → ENGINEERING). Raw values live only in gitignored `local/api-keys.txt` and `postman/local.postman_environment.json`. Do not commit them.
-
-Health:
+| URL | What |
+| --- | --- |
+| http://127.0.0.1:8000/health | API health |
+| http://127.0.0.1:8000/docs | OpenAPI |
+| http://127.0.0.1:8080 | Adminer — system PostgreSQL, server `db`, credentials from `.env` |
 
 ```bash
-curl http://127.0.0.1:8000/health
+docker compose logs -f api
+docker compose down          # keeps volumes
+docker compose down -v       # wipes Postgres and embedding cache
 ```
 
-Expected: `{"status":"ok"}`.
-
-Ask (team comes from the key, not the body). Copy the HR raw key from `local/api-keys.txt`:
+Ask (team is the Bearer key, never a `team` field):
 
 ```bash
 curl -X POST http://127.0.0.1:8000/ask \
@@ -55,72 +64,44 @@ curl -X POST http://127.0.0.1:8000/ask \
   -d '{"question":"How many days of annual leave do employees get?"}'
 ```
 
-Postman: import `postman/Secure_Knowledge_Assistant.postman_collection.json` and `postman/local.postman_environment.json`, then select the **SKA Local** environment. Change the `question` field to try other sheet cases.
+Postman: import `postman/Secure_Knowledge_Assistant.postman_collection.json` plus gitignored `postman/local.postman_environment.json`.
 
-Logs and stop:
-
-```bash
-docker compose logs -f api
-docker compose down
-```
-
-`docker compose down` keeps volumes. Add `-v` only if you intend to wipe Postgres and the embedding cache.
-
-Adminer (optional): `docker compose up -d adminer` then http://127.0.0.1:8080 (server `db`, credentials from `.env`).
-
-Ollama in Compose is optional and off by default (`docker compose --profile ollama up -d ollama`). The API still uses `http://host.docker.internal:11434` unless you change the compose file.
-
-Host-only API (DB still in Docker):
+Host API with Docker only for Postgres:
 
 ```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 docker compose up -d db
 python -m app.database.init_db
 python -m app.ingestion.ingest
+python -m app.auth.seed
 uvicorn app.main:app --reload
 ```
 
-OpenAPI docs: http://127.0.0.1:8000/docs.
+## Retrieval and models
+
+| | |
+| --- | --- |
+| Embeddings | `sentence-transformers/all-MiniLM-L6-v2`, **384** dimensions, HNSW cosine |
+| Rank | Filter authorized current docs → 20 nearest → **BM25** on that set → **0.6 / 0.4** fusion → top **5** |
+| Generate | Ollama **llama3.2**, temperature 0 (`POST /ask` only) |
+| Chunks | Markdown headings; large sections split at 1000 chars with 150 overlap |
+
+This is **hybrid ranking**, not a cross-encoder reranker.
 
 ## MCP
 
-The STDIO server exposes `search_knowledge`, `get_document_section`, and `list_sources`. There is **no HTTP MCP endpoint**. Tools return **authorized search hits**, not a LangGraph answer. Cursor (or Inspector) is the LLM that reads those hits.
+STDIO only. One `MCP_API_KEY` = one team for the process.
 
-`MCP_API_KEY` is the **process identity**. One running MCP server is **one team**. Tools do not take a user or team argument. In a real deployment you bind a server to **one** department key (an HR laptop runs the HR key; Finance does not share that process). To act as another team, start another server (or restart) with a different key.
-
-Use host `DATABASE_URL` (`localhost:5432`). Raw keys: `local/api-keys.txt`.
-
-### MCP Inspector (switch users by restarting)
-
-Always from the project directory, venv Python, and the **raw** key (not `hr_key` the id):
+Inspector:
 
 ```bash
-cd /Users/prashant.jha/Documents/Learning/secure-knowledge-assistant
 source .venv/bin/activate
-export DATABASE_URL  # already in .env
 export MCP_API_KEY="$(awk -F'\t' '$1=="hr_key"{print $3}' local/api-keys.txt)"
 npx @modelcontextprotocol/inspector .venv/bin/python -m app.mcp.server
 ```
 
-In the UI, set the same env if the child process did not inherit it. Then execute:
-
-1. `list_sources` — HR: 5 `all` + 3 HR, Leave **2.0** only.
-2. `search_knowledge` `query=salary bands` — HR may see salary chunks; Finance must not.
-
-Stop Inspector. Repeat with `finance_key` or `general_key` from the same file. Empty `MCP_API_KEY` or a key not in `api_keys` returns `{"error":"Invalid API key."}`.
-
-### Cursor
-
-Copy [`mcp.cursor.example.json`](mcp.cursor.example.json) to `.cursor/mcp.json` (gitignored). Use **absolute** paths. Paste **one** raw key into `MCP_API_KEY`. Reload MCP.
-
-Realistic check in chat (HR config):
-
-- “Call `list_sources`.” Expect handbook + HR policies, no Finance titles.
-- “Search for Band C salary.” Expect HR salary sections.
-- “Search for international meal allowance.” Expect **no** Finance expense policy; you may still see unrelated HR/`all` top-k chunks. That is retrieval, not `/ask` refusal.
-
-To test Finance in Cursor, change `MCP_API_KEY` to the Finance raw key and reload MCP (or add a second server `ska-finance` with that key). Do not expect one Cursor MCP process to impersonate three departments.
-
-Claude Desktop uses the same JSON shape (`command` / `args` / `cwd` / `env`).
+Cursor: copy [`mcp.cursor.example.json`](mcp.cursor.example.json) to `.cursor/mcp.json`. Use **absolute** `command` and `cwd` (not `/ABSOLUTE/PATH/TO/...`). Paste one raw key. Reload MCP, **new chat**. Switch department by changing the key and restarting.
 
 ## Tests
 
@@ -130,17 +111,13 @@ pytest -v
 ruff check .
 ```
 
-`CREATE DATABASE` is only needed once. Tests use `knowledge_test` (or `TEST_DATABASE_URL`). They do not write to the application database. Default pytest mocks the LLM. Sheet-driven ingest uses `knowledge_sheet_eval`. `pytest -m live_llm` is optional and currently skips unless those tests call Ollama.
-
-## Architecture notes
-
-`KnowledgeService` is the only search entry point. Team identity comes from the API key. Access filters run in SQL before content is returned. Restricted and missing lookups share the same message. The agent refuses with `I don't know based on the available documents.` when evidence is missing. Query rewrite happens at most once.
+Tests use `knowledge_test`. Sheet Recall@k uses `knowledge_sheet_eval`. Default pytest mocks the LLM.
 
 ## Troubleshooting
 
-- **Container cannot reach Ollama.** `localhost` inside the API container is not the host. Compose sets `OLLAMA_BASE_URL=http://host.docker.internal:11434`. Confirm `curl http://127.0.0.1:11434/api/tags` on the host and that the model is pulled.
-- **API cannot reach Postgres.** Host processes use `localhost:5432`. The API service uses hostname `db`.
-- **Empty answers / missing documents.** Ingest is not automatic. Run `docker compose run --rm api python -m app.ingestion.ingest`.
-- **401 or MCP Invalid API key.** REST uses `Authorization: Bearer` with a raw key from `local/api-keys.txt`. MCP uses the same raw value in `MCP_API_KEY`. Empty env or a key that is not hashed in `api_keys` fails the same way.
-- **Password with `@` in DATABASE_URL.** Encode the password in the URL for host tools; Compose interpolates `POSTGRES_PASSWORD` into the `db` hostname URL and special characters can break it.
-- **Port 5432 already in use.** Stop a host Postgres or change the published port.
+- **Ollama from the API container:** use `host.docker.internal:11434`, not `localhost`.
+- **Empty knowledge:** ingest is not automatic.
+- **401 / MCP Invalid API key:** Bearer or `MCP_API_KEY` must be the **raw** seeded secret, hashed in `api_keys`.
+- **Special characters in the DB password:** URL-encode them in host `DATABASE_URL`.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for modules and the data model.

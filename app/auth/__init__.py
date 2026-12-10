@@ -9,3 +9,10 @@ __all__ = [
     "authenticate_api_key",
     "hash_api_key",
 ]
+
+__all__ = [
+    "AuthContext",
+    "AuthenticationError",
+    "authenticate_api_key",
+    "hash_api_key",
+]

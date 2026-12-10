@@ -1,9 +1,9 @@
 {
   "mcpServers": {
     "ska-hr": {
-      "command": "/ABSOLUTE/PATH/TO/secure-knowledge-assistant/.venv/bin/python",
+      "command": "/Users/prashant.jha/Documents/Learning/secure-knowledge-assistant/.venv/bin/python",
       "args": ["-m", "app.mcp.server"],
-      "cwd": "/ABSOLUTE/PATH/TO/secure-knowledge-assistant",
+      "cwd": "/Users/prashant.jha/Documents/Learning/secure-knowledge-assistant",
       "env": {
         "MCP_API_KEY": "PASTE_HR_RAW_KEY_FROM_local/api-keys.txt",
         "DATABASE_URL": "postgresql+psycopg://knowledge:YOUR_PASSWORD@localhost:5432/knowledge"
