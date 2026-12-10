@@ -92,6 +92,34 @@ Access filters run in PostgreSQL before content is returned: the team must be in
 
 `ask(session, knowledge, auth, question)` runs the LangGraph workflow. It retrieves with the trusted team, rewrites the query at most once, cites only retrieved sections, and refuses with `I don't know based on the available documents.` when evidence is missing. It uses the local Ollama model in `OLLAMA_MODEL`.
 
+## MCP
+
+The STDIO server exposes `search_knowledge`, `get_document_section`, and `list_sources`. It uses the same knowledge service as FastAPI. `MCP_API_KEY` authenticates the **local MCP process**, not each Claude Desktop user.
+
+```bash
+export MCP_API_KEY=hr-local-key
+python -m app.mcp.server
+```
+
+Example Claude Desktop config (`claude_desktop_config.json`). Adjust the Python path and project directory:
+
+```json
+{
+  "mcpServers": {
+    "secure-knowledge-assistant": {
+      "command": "/ABSOLUTE/PATH/TO/.venv/bin/python",
+      "args": ["-m", "app.mcp.server"],
+      "cwd": "/ABSOLUTE/PATH/TO/secure-knowledge-assistant",
+      "env": {
+        "MCP_API_KEY": "hr-local-key"
+      }
+    }
+  }
+}
+```
+
+`DATABASE_URL` is read from `.env` in the project directory. Test tools with pytest (`tests/test_mcp.py`) if Claude Desktop is not installed.
+
 ## Tests
 
 ```bash

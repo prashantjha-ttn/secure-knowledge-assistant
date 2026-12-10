@@ -1,7 +1,8 @@
 """Shared knowledge operations used by the API and MCP."""
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,6 +32,8 @@ class SourceRecord:
     version: str
     status: str
     filename: str
+    effective_date: date
+    section_headings: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -118,6 +121,21 @@ class KnowledgeService:
             .where(authorized_document_clause(auth, include_historical=include_historical))
             .order_by(Document.title, Document.version)
         ).all()
+        headings_by_document: dict[str, list[str]] = {}
+        if documents:
+            rows = session.execute(
+                select(DocumentSection.document_id, DocumentSection.section_heading)
+                .join(Document, DocumentSection.document_id == Document.document_id)
+                .where(
+                    authorized_document_clause(auth, include_historical=include_historical),
+                    DocumentSection.document_id.in_(
+                        [document.document_id for document in documents]
+                    ),
+                )
+                .order_by(DocumentSection.heading_path)
+            ).all()
+            for document_id, heading in rows:
+                headings_by_document.setdefault(document_id, []).append(heading)
         logger.info("list_sources team=%s count=%s", auth.team, len(documents))
         return [
             SourceRecord(
@@ -127,6 +145,8 @@ class KnowledgeService:
                 version=document.version,
                 status=document.status,
                 filename=document.filename,
+                effective_date=document.effective_date,
+                section_headings=headings_by_document.get(document.document_id, []),
             )
             for document in documents
         ]

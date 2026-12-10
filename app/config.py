@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 5
     retrieval_candidate_k: int = 20
     retrieval_vector_weight: float = 0.6
+    mcp_api_key: str | None = None
 
 
 def get_settings() -> Settings:
