@@ -27,7 +27,6 @@ flowchart LR
 
 ```bash
 cp .env.example .env
-# set POSTGRES_PASSWORD; do not commit .env
 docker compose up --build
 ```
 
@@ -51,8 +50,8 @@ docker compose run --rm api python -m app.auth.seed
 
 ```bash
 docker compose logs -f api
-docker compose down          # keeps volumes
-docker compose down -v       # wipes Postgres and embedding cache
+docker compose down
+docker compose down -v
 ```
 
 Ask (team is the Bearer key, never a `team` field):

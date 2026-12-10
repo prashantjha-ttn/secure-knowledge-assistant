@@ -15,6 +15,5 @@ htmlcov/
 logs/*
 !logs/.gitkeep
 .DS_Store
-# Sensitive source documents
 documents/**/*.md
 !documents/manifest.json
