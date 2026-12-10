@@ -12,13 +12,13 @@ flowchart TB
   auth["Auth: SHA-256 API key to team"]
   ks["KnowledgeService"]
   hybrid["Hybrid rank: cosine then BM25 fusion"]
-  graph["LangGraph: retrieve grade rewrite generate"]
+  agent["LangGraph: retrieve grade rewrite generate"]
   ollama["Ollama llama3.2"]
 
   md --> ingest --> pg
-  rest --> auth --> graph
-  graph --> ks
-  graph --> ollama
+  rest --> auth --> agent
+  agent --> ks
+  agent --> ollama
   mcp --> auth
   mcp --> ks
   ks --> hybrid --> pg
