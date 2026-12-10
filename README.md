@@ -4,13 +4,13 @@ Team-scoped RAG over Markdown policies. FastAPI and MCP share one knowledge serv
 
 ```mermaid
 flowchart LR
-  md[Markdown] --> ingest[Ingest plus MiniLM 384-d]
-  ingest --> pg[(Postgres pgvector)]
-  rest[POST /ask] --> graph[LangGraph]
-  graph --> ks[KnowledgeService]
-  mcp[MCP STDIO] --> ks
+  md["Markdown"] --> ingest["Ingest plus MiniLM 384-d"]
+  ingest --> pg[("Postgres pgvector")]
+  rest["POST /ask"] --> graph["LangGraph"]
+  graph --> ks["KnowledgeService"]
+  mcp["MCP STDIO"] --> ks
   ks --> pg
-  graph --> ollama[Ollama llama3.2]
+  graph --> ollama["Ollama llama3.2"]
 ```
 
 - **REST** `GET /health`, `POST /ask` — LangGraph retrieves, grades, may rewrite **once**, generates a cited answer or refuses.

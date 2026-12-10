@@ -4,16 +4,16 @@ Secure Knowledge Assistant is a modular monolith. FastAPI (`POST /ask`) and the 
 
 ```mermaid
 flowchart TB
-  md[Markdown in documents/]
-  ingest[Ingestion: headings plus MiniLM-L6-v2]
-  pg[(PostgreSQL plus pgvector)]
-  rest[FastAPI GET /health POST /ask]
-  mcp[MCP STDIO: search get_section list_sources]
-  auth[Auth: SHA-256 API key to team]
-  ks[KnowledgeService]
-  hybrid[Hybrid rank: cosine then BM25 fusion]
-  graph[LangGraph: retrieve grade rewrite generate]
-  ollama[Ollama llama3.2]
+  md["Markdown in documents/"]
+  ingest["Ingestion: headings plus MiniLM-L6-v2"]
+  pg[("PostgreSQL plus pgvector")]
+  rest["FastAPI GET /health POST /ask"]
+  mcp["MCP STDIO: search get_section list_sources"]
+  auth["Auth: SHA-256 API key to team"]
+  ks["KnowledgeService"]
+  hybrid["Hybrid rank: cosine then BM25 fusion"]
+  graph["LangGraph: retrieve grade rewrite generate"]
+  ollama["Ollama llama3.2"]
 
   md --> ingest --> pg
   rest --> auth --> graph
