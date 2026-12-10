@@ -2,7 +2,7 @@
 
 Local learning project for a team-scoped knowledge assistant. FastAPI serves HTTP, and later MCP tools will call the same knowledge service. Markdown documents will live in PostgreSQL with pgvector. Sentence Transformers will create embeddings, and Ollama will run the local LLM through LangGraph.
 
-The HTTP API currently exposes `GET /health`. Document storage is PostgreSQL with pgvector.
+The HTTP API exposes `GET /health` and `POST /ask`. Document storage is PostgreSQL with pgvector.
 
 ## Requirements
 
@@ -40,6 +40,17 @@ Expected response:
 ```json
 {"status":"ok"}
 ```
+
+Ask a question with an API key. The team is taken from the key, not from the request body.
+
+```bash
+curl -X POST http://127.0.0.1:8000/ask \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"What is the leave application process?"}'
+```
+
+OpenAPI docs are at http://127.0.0.1:8000/docs.
 
 ## Database
 

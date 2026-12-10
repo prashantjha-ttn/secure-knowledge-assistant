@@ -1,15 +1,10 @@
 """Application health route."""
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+
+from app.api.schemas import HealthResponse
 
 router = APIRouter(tags=["health"])
-
-
-class HealthResponse(BaseModel):
-    """Health check payload."""
-
-    status: str
 
 
 @router.get("/health", response_model=HealthResponse)
