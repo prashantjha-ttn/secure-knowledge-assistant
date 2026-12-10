@@ -1,18 +1,18 @@
 # Secure Knowledge Assistant
 
-Local learning project for a team-scoped knowledge assistant. FastAPI serves HTTP, and later MCP tools will call the same knowledge service. Markdown documents will live in PostgreSQL with pgvector. Sentence Transformers will create embeddings, and Ollama will run the local LLM through LangGraph.
+Local learning project for a team-scoped knowledge assistant. FastAPI and MCP both call the same knowledge service. Markdown documents live in PostgreSQL with pgvector. Sentence Transformers create embeddings. Ollama runs on the **host** for LangGraph generation.
 
-The HTTP API exposes `GET /health` and `POST /ask`. Document storage is PostgreSQL with pgvector.
+The HTTP API exposes `GET /health` and `POST /ask`. MCP tools run over STDIO, not HTTP.
 
-## Requirements
+## Prerequisites
 
-- Python 3.12
-- PostgreSQL with pgvector
-- Ollama when the agent is added
+- Docker and Docker Compose
+- Ollama on the host with the model pulled (`ollama pull llama3.2` unless you change `OLLAMA_MODEL`)
+- Python 3.12 for MCP, pytest, and optional host `uvicorn`
 
 Source documents are Markdown files in `documents/`. The project does not parse PDF or DOCX files.
 
-## Setup
+## Installation
 
 ```bash
 python3.12 -m venv .venv
@@ -21,124 +21,126 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Change `POSTGRES_PASSWORD` in `.env` before using the database. Do not commit `.env`.
+Change `POSTGRES_PASSWORD` in `.env` before using the database. Do not commit `.env`. If the password contains `@`, `#`, or `/`, URL-encode it in `DATABASE_URL` only (host processes). Keep `POSTGRES_PASSWORD` as the raw value for Compose.
 
-## Run
+## Database, ingestion, and API (Docker)
+
+Postgres data is stored in the `pgdata` volume. The API does **not** create tables or ingest documents on startup.
 
 ```bash
-uvicorn app.main:app --reload
+docker compose up -d db
+docker compose run --rm api python -m app.database.init_db
+docker compose run --rm api python -m app.ingestion.ingest
+docker compose up -d api
 ```
 
-Health check:
+The first ingest downloads `sentence-transformers/all-MiniLM-L6-v2` into the `hf-cache` volume.
+
+Demo keys are hashed into `api_keys` (`hr_key` → HR, `finance_key` → FINANCE, `general_key` → ENGINEERING). Raw values live only in gitignored `local/api-keys.txt` and `postman/local.postman_environment.json`. Do not commit them.
+
+Health:
 
 ```bash
 curl http://127.0.0.1:8000/health
 ```
 
-Expected response:
+Expected: `{"status":"ok"}`.
 
-```json
-{"status":"ok"}
-```
-
-Ask a question with an API key. The team is taken from the key, not from the request body.
+Ask (team comes from the key, not the body). Copy the HR raw key from `local/api-keys.txt`:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/ask \
-  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Authorization: Bearer PASTE_HR_RAW_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"question":"What is the leave application process?"}'
+  -d '{"question":"How many days of annual leave do employees get?"}'
 ```
 
-OpenAPI docs are at http://127.0.0.1:8000/docs.
+Postman: import `postman/Secure_Knowledge_Assistant.postman_collection.json` and `postman/local.postman_environment.json`, then select the **SKA Local** environment. Change the `question` field to try other sheet cases.
 
-## Database
+Logs and stop:
 
-The manifest `document_id` is stored as `logical_document_id`, because one logical document can have several versions. Each version has its own `document_id`. Sections store 384-dimension embeddings for `all-MiniLM-L6-v2`. API keys are stored as hashes. Audit rows store a redacted query, not document content.
+```bash
+docker compose logs -f api
+docker compose down
+```
 
-`init_db` creates the `vector` extension and the tables in the database named by `DATABASE_URL`.
+`docker compose down` keeps volumes. Add `-v` only if you intend to wipe Postgres and the embedding cache.
+
+Adminer (optional): `docker compose up -d adminer` then http://127.0.0.1:8080 (server `db`, credentials from `.env`).
+
+Ollama in Compose is optional and off by default (`docker compose --profile ollama up -d ollama`). The API still uses `http://host.docker.internal:11434` unless you change the compose file.
+
+Host-only API (DB still in Docker):
 
 ```bash
 docker compose up -d db
-docker compose exec db psql -U knowledge -d postgres -c "CREATE DATABASE knowledge_test"
 python -m app.database.init_db
-```
-
-`CREATE DATABASE` is only needed once. Tests use `knowledge_test`, or `TEST_DATABASE_URL` when that variable is set. They do not write to the application database.
-
-Adminer is a web UI for this database:
-
-```bash
-docker compose up -d adminer
-```
-
-Open http://127.0.0.1:8080. Choose PostgreSQL, server `db`, and the user, password, and database from `.env`. Type the password as stored in `.env`. Inside Adminer, open `document_sections` to see the embeddings.
-
-## Ingestion
-
-```bash
 python -m app.ingestion.ingest
+uvicorn app.main:app --reload
 ```
 
-The command reads `documents/manifest.json` and the Markdown files it names. Manifest fields are the document metadata. Re-running it updates sections whose text changed and leaves superseded versions in place. The first run downloads the local embedding model `sentence-transformers/all-MiniLM-L6-v2`.
-
-## Retrieval
-
-`KnowledgeService` is the only search entry point. It takes a trusted `AuthContext` whose team was resolved by the backend. The query string cannot set a team.
-
-Access filters run in PostgreSQL before content is returned: the team must be in `allowed_teams`, confidentiality must match when it is set, and default search uses `current` versions. Restricted and missing section lookups return the same generic message.
-
-## Agent
-
-`ask(session, knowledge, auth, question)` runs the LangGraph workflow. It retrieves with the trusted team, rewrites the query at most once, cites only retrieved sections, and refuses with `I don't know based on the available documents.` when evidence is missing. It uses the local Ollama model in `OLLAMA_MODEL`.
+OpenAPI docs: http://127.0.0.1:8000/docs.
 
 ## MCP
 
-The STDIO server exposes `search_knowledge`, `get_document_section`, and `list_sources`. It uses the same knowledge service as FastAPI. `MCP_API_KEY` authenticates the **local MCP process**, not each Claude Desktop user.
+The STDIO server exposes `search_knowledge`, `get_document_section`, and `list_sources`. There is **no HTTP MCP endpoint**. Tools return **authorized search hits**, not a LangGraph answer. Cursor (or Inspector) is the LLM that reads those hits.
+
+`MCP_API_KEY` is the **process identity**. One running MCP server is **one team**. Tools do not take a user or team argument. In a real deployment you bind a server to **one** department key (an HR laptop runs the HR key; Finance does not share that process). To act as another team, start another server (or restart) with a different key.
+
+Use host `DATABASE_URL` (`localhost:5432`). Raw keys: `local/api-keys.txt`.
+
+### MCP Inspector (switch users by restarting)
+
+Always from the project directory, venv Python, and the **raw** key (not `hr_key` the id):
 
 ```bash
-export MCP_API_KEY=hr-local-key
-python -m app.mcp.server
+cd /Users/prashant.jha/Documents/Learning/secure-knowledge-assistant
+source .venv/bin/activate
+export DATABASE_URL  # already in .env
+export MCP_API_KEY="$(awk -F'\t' '$1=="hr_key"{print $3}' local/api-keys.txt)"
+npx @modelcontextprotocol/inspector .venv/bin/python -m app.mcp.server
 ```
 
-Example Claude Desktop config (`claude_desktop_config.json`). Adjust the Python path and project directory:
+In the UI, set the same env if the child process did not inherit it. Then execute:
 
-```json
-{
-  "mcpServers": {
-    "secure-knowledge-assistant": {
-      "command": "/ABSOLUTE/PATH/TO/.venv/bin/python",
-      "args": ["-m", "app.mcp.server"],
-      "cwd": "/ABSOLUTE/PATH/TO/secure-knowledge-assistant",
-      "env": {
-        "MCP_API_KEY": "hr-local-key"
-      }
-    }
-  }
-}
-```
+1. `list_sources` — HR: 5 `all` + 3 HR, Leave **2.0** only.
+2. `search_knowledge` `query=salary bands` — HR may see salary chunks; Finance must not.
 
-`DATABASE_URL` is read from `.env` in the project directory. Test tools with pytest (`tests/test_mcp.py`) if Claude Desktop is not installed.
+Stop Inspector. Repeat with `finance_key` or `general_key` from the same file. Empty `MCP_API_KEY` or a key not in `api_keys` returns `{"error":"Invalid API key."}`.
+
+### Cursor
+
+Copy [`mcp.cursor.example.json`](mcp.cursor.example.json) to `.cursor/mcp.json` (gitignored). Use **absolute** paths. Paste **one** raw key into `MCP_API_KEY`. Reload MCP.
+
+Realistic check in chat (HR config):
+
+- “Call `list_sources`.” Expect handbook + HR policies, no Finance titles.
+- “Search for Band C salary.” Expect HR salary sections.
+- “Search for international meal allowance.” Expect **no** Finance expense policy; you may still see unrelated HR/`all` top-k chunks. That is retrieval, not `/ask` refusal.
+
+To test Finance in Cursor, change `MCP_API_KEY` to the Finance raw key and reload MCP (or add a second server `ska-finance` with that key). Do not expect one Cursor MCP process to impersonate three departments.
+
+Claude Desktop uses the same JSON shape (`command` / `args` / `cwd` / `env`).
 
 ## Tests
 
 ```bash
+docker compose exec db psql -U knowledge -d postgres -c "CREATE DATABASE knowledge_test"
 pytest -v
 ruff check .
 ```
 
-Default pytest mocks the LLM. Sheet-driven cases in `tests/test_sheet_cases.py` read `tests/test_questions_all.md` and ingest the real `documents/` corpus into `knowledge_sheet_eval` (created on first run). Recall@k uses the local embedding model.
+`CREATE DATABASE` is only needed once. Tests use `knowledge_test` (or `TEST_DATABASE_URL`). They do not write to the application database. Default pytest mocks the LLM. Sheet-driven ingest uses `knowledge_sheet_eval`. `pytest -m live_llm` is optional and currently skips unless those tests call Ollama.
 
-Live Ollama scoring for questions 1–35 is optional:
+## Architecture notes
 
-```bash
-pytest -m live_llm
-```
+`KnowledgeService` is the only search entry point. Team identity comes from the API key. Access filters run in SQL before content is returned. Restricted and missing lookups share the same message. The agent refuses with `I don't know based on the available documents.` when evidence is missing. Query rewrite happens at most once.
 
-## Docker
+## Troubleshooting
 
-```bash
-docker compose up --build
-```
-
-The API listens on port 8000. Postgres listens on port 5432. Ollama listens on port 11434. Model download steps will be added when the agent is implemented.
+- **Container cannot reach Ollama.** `localhost` inside the API container is not the host. Compose sets `OLLAMA_BASE_URL=http://host.docker.internal:11434`. Confirm `curl http://127.0.0.1:11434/api/tags` on the host and that the model is pulled.
+- **API cannot reach Postgres.** Host processes use `localhost:5432`. The API service uses hostname `db`.
+- **Empty answers / missing documents.** Ingest is not automatic. Run `docker compose run --rm api python -m app.ingestion.ingest`.
+- **401 or MCP Invalid API key.** REST uses `Authorization: Bearer` with a raw key from `local/api-keys.txt`. MCP uses the same raw value in `MCP_API_KEY`. Empty env or a key that is not hashed in `api_keys` fails the same way.
+- **Password with `@` in DATABASE_URL.** Encode the password in the URL for host tools; Compose interpolates `POSTGRES_PASSWORD` into the `db` hostname URL and special characters can break it.
+- **Port 5432 already in use.** Stop a host Postgres or change the published port.

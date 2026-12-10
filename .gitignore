@@ -4,6 +4,9 @@ __pycache__/
 .venv/
 venv/
 .env
+postman/local.postman_environment.json
+.cursor/mcp.json
+local/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
