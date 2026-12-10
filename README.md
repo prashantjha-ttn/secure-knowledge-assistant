@@ -123,7 +123,16 @@ Example Claude Desktop config (`claude_desktop_config.json`). Adjust the Python 
 ## Tests
 
 ```bash
-pytest
+pytest -v
+ruff check .
+```
+
+Default pytest mocks the LLM. Sheet-driven cases in `tests/test_sheet_cases.py` read `tests/test_questions_all.md` and ingest the real `documents/` corpus into `knowledge_sheet_eval` (created on first run). Recall@k uses the local embedding model.
+
+Live Ollama scoring for questions 1–35 is optional:
+
+```bash
+pytest -m live_llm
 ```
 
 ## Docker
